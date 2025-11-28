@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard - CyberGuard Quiz Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-200 via-purple-300 to-purple-500 min-h-screen py-8">
+    <div class="container mx-auto px-4 max-w-6xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="flex items-center justify-center mb-4">
+                <i class="fas fa-trophy text-3xl text-yellow-500 mr-3"></i>
+                <h1 class="text-3xl font-bold text-gray-800">CyberGuard Quiz Leaderboard</h1>
+            </div>
+            <p class="text-gray-600">See how you stack up across all cybersecurity categories</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="flex justify-center mb-6 space-x-4">
+            <a href="/" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-200">
+                <i class="fas fa-home mr-2"></i>Home
+            </a>
+            <a href="/phishing_quiz" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition duration-200">
+                <i class="fas fa-envelope mr-2"></i>Phishing Quiz
+            </a>
+            <a href="/malware" class="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition duration-200">
+                <i class="fas fa-virus mr-2"></i>Malware Quiz
+            </a>
+            <a href="/password" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition duration-200">
+                <i class="fas fa-key mr-2"></i>Password Quiz
+            </a>
+            <a href="/privacy" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition duration-200">
+                <i class="fas fa-user-shield mr-2"></i>Privacy Quiz
+            </a>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-xl font-bold text-blue-600">{{ scores|selectattr('category', 'equalto', 'phishing')|list|length }}</div>
+                <div class="text-gray-600 text-sm">Phishing Attempts</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-xl font-bold text-red-600">{{ scores|selectattr('category', 'equalto', 'malware')|list|length }}</div>
+                <div class="text-gray-600 text-sm">Malware Attempts</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-xl font-bold text-green-600">{{ scores|selectattr('category', 'equalto', 'password')|list|length }}</div>
+                <div class="text-gray-600 text-sm">Password Attempts</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-xl font-bold text-purple-600">{{ scores|selectattr('category', 'equalto', 'privacy')|list|length }}</div>
+                <div class="text-gray-600 text-sm">Privacy Attempts</div>
+            </div>
+        </div>
+
+        {% if scores %}
+        <!-- Overall Leaderboard -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-8 border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
+                <i class="fas fa-chart-bar text-blue-500"></i>
+                Overall Leaderboard (All Categories)
+            </h2>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rank</th>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Player</th>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Score</th>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quizzes Taken</th>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Average %</th>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Best Badge</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% set player_totals = {} %}
+                        {% for score in scores %}
+                            {% set player = score.name %}
+                            {% if player not in player_totals %}
+                                {% set _ = player_totals.update({player: {'total_score': 0, 'count': 0, 'best_badge': '', 'badges': []}}) %}
+                            {% endif %}
+                            {% set _ = player_totals[player].update({'total_score': player_totals[player].total_score + score.score, 'count': player_totals[player].count + 1}) %}
+                            {% if score.badge %}
+                                {% set _ = player_totals[player].badges.append(score.badge) %}
+                            {% endif %}
+                        {% endfor %}
+
+                        {% for player, data in player_totals.items() %}
+                            {% set average_percent = ((data.total_score / (data.count * 10) * 100)|round(1)) if data.count > 0 else 0 %}
+                            {% set best_badge = data.badges|sort|last if data.badges else "No Badge" %}
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-gray-600 font-medium">{{ loop.index }}</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm font-medium text-gray-900">{{ player }}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm font-semibold text-gray-900">{{ data.total_score }}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                    {{ data.count }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm font-semibold text-gray-900">{{ average_percent }}%</div>
+                                <div class="w-24 bg-gray-200 rounded-full h-2 mt-1">
+                                    <div class="bg-green-600 h-2 rounded-full" style="width: {{ average_percent }}%"></div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                {% if best_badge != "No Badge" %}
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium 
+                                        {% if 'Master' in best_badge or 'Expert' in best_badge or 'Pro' in best_badge %}bg-yellow-100 text-yellow-800
+                                        {% elif 'Defender' in best_badge %}bg-blue-100 text-blue-800
+                                        {% else %}bg-green-100 text-green-800{% endif %}">
+                                        {{ best_badge }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-gray-400 text-sm">No badge</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Category Leaderboards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- Phishing Leaderboard -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
+                <h3 class="text-xl font-bold text-blue-600 mb-4 flex items-center gap-2">
+                    <i class="fas fa-envelope"></i>
+                    Phishing Top 5
+                </h3>
+                <div class="space-y-3">
+                    {% set phishing_scores = scores|selectattr('category', 'equalto', 'phishing')|sort(attribute='score', reverse=true) %}
+                    {% for score in phishing_scores[:5] %}
+                    <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold text-blue-700 w-6">#{{ loop.index }}</span>
+                            <span class="font-medium">{{ score.name }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold">{{ score.score }}/10</span>
+                            {% if score.badge %}
+                            <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">{{ score.badge }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-gray-500 py-4">
+                        <i class="fas fa-envelope text-2xl text-gray-300 mb-2"></i>
+                        <p>No phishing scores yet</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Malware Leaderboard -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
+                <h3 class="text-xl font-bold text-red-600 mb-4 flex items-center gap-2">
+                    <i class="fas fa-virus"></i>
+                    Malware Top 5
+                </h3>
+                <div class="space-y-3">
+                    {% set malware_scores = scores|selectattr('category', 'equalto', 'malware')|sort(attribute='score', reverse=true) %}
+                    {% for score in malware_scores[:5] %}
+                    <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold text-red-700 w-6">#{{ loop.index }}</span>
+                            <span class="font-medium">{{ score.name }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold">{{ score.score }}/10</span>
+                            {% if score.badge %}
+                            <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">{{ score.badge }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-gray-500 py-4">
+                        <i class="fas fa-virus text-2xl text-gray-300 mb-2"></i>
+                        <p>No malware scores yet</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Password Leaderboard -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
+                <h3 class="text-xl font-bold text-green-600 mb-4 flex items-center gap-2">
+                    <i class="fas fa-key"></i>
+                    Password Top 5
+                </h3>
+                <div class="space-y-3">
+                    {% set password_scores = scores|selectattr('category', 'equalto', 'password')|sort(attribute='score', reverse=true) %}
+                    {% for score in password_scores[:5] %}
+                    <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold text-green-700 w-6">#{{ loop.index }}</span>
+                            <span class="font-medium">{{ score.name }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold">{{ score.score }}/10</span>
+                            {% if score.badge %}
+                            <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">{{ score.badge }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-gray-500 py-4">
+                        <i class="fas fa-key text-2xl text-gray-300 mb-2"></i>
+                        <p>No password scores yet</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Privacy Leaderboard -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
+                <h3 class="text-xl font-bold text-purple-600 mb-4 flex items-center gap-2">
+                    <i class="fas fa-user-shield"></i>
+                    Privacy Top 5
+                </h3>
+                <div class="space-y-3">
+                    {% set privacy_scores = scores|selectattr('category', 'equalto', 'privacy')|sort(attribute='score', reverse=true) %}
+                    {% for score in privacy_scores[:5] %}
+                    <div class="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold text-purple-700 w-6">#{{ loop.index }}</span>
+                            <span class="font-medium">{{ score.name }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold">{{ score.score }}/10</span>
+                            {% if score.badge %}
+                            <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">{{ score.badge }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-gray-500 py-4">
+                        <i class="fas fa-user-shield text-2xl text-gray-300 mb-2"></i>
+                        <p>No privacy scores yet</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed All Scores Table -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
+                <i class="fas fa-list-alt text-gray-500"></i>
+                All Quiz Attempts
+            </h2>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Player</th>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Score</th>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Badge</th>
+                            <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for score in scores|sort(attribute='score', reverse=true) %}
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm font-medium text-gray-900">{{ score.name }}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs rounded-full capitalize 
+                                    {% if score.category == 'phishing' %}bg-blue-100 text-blue-800
+                                    {% elif score.category == 'malware' %}bg-red-100 text-red-800
+                                    {% elif score.category == 'password' %}bg-green-100 text-green-800
+                                    {% else %}bg-purple-100 text-purple-800{% endif %}">
+                                    {{ score.category }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm font-semibold text-gray-900">
+                                    {{ score.score }}/{{ score.total }}
+                                </div>
+                                <div class="w-24 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-green-600 h-2 rounded-full" style="width: {{ (score.score / score.total * 100) | round }}%"></div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                {% if score.badge %}
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium 
+                                        {% if 'Master' in score.badge or 'Expert' in score.badge or 'Pro' in score.badge %}bg-yellow-100 text-yellow-800
+                                        {% elif 'Defender' in score.badge %}bg-blue-100 text-blue-800
+                                        {% else %}bg-green-100 text-green-800{% endif %}">
+                                        {{ score.badge }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-gray-400 text-sm">No badge</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                {% if score.created_at and score.created_at != 'Unknown' %}
+                                    {% if score.created_at is string %}
+                                        {{ score.created_at }}
+                                    {% else %}
+                                        {{ score.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                    {% endif %}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% else %}
+        <!-- No Scores Message -->
+        <div class="bg-white rounded-lg shadow p-8 text-center">
+            <i class="fas fa-trophy text-6xl text-gray-300 mb-4"></i>
+            <h2 class="text-2xl font-bold text-gray-600 mb-2">No Scores Yet</h2>
+            <p class="text-gray-500 mb-6">Be the first to complete a quiz and appear on the leaderboard!</p>
+            <a href="/" class="inline-block bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-medium transition">
+                <i class="fas fa-play mr-2"></i>Start Quizzing
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</body>
+<footer class="bg-white/80 backdrop-blur-sm mt-16 border-t border-gray-200">
+        <div class="container mx-auto px-4 py-8">
+            <div class="text-center text-gray-600">
+                <p class="flex items-center justify-center gap-2 mb-2">
+                    <i class="fas fa-shield-alt text-purple-600"></i>
+                    <span class="font-semibold">CyberGuard Quiz Master</span>
+                </p>
+                <p class="text-sm">Stay Safe. Stay Secure. Stay Informed.</p>
+            </div>
+        </div>
+    </footer>
+</html>

@@ -1,0 +1,45 @@
+/* Badge Styles */
+.badge {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: bold;
+    border: 2px solid gold;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Quiz Option Styles */
+.option-btn {
+    transition: all 0.3s ease;
+}
+
+.option-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.option-btn.correct {
+    background-color: #10B981 !important;
+    color: white;
+    border-color: #10B981;
+}
+
+.option-btn.incorrect {
+    background-color: #EF4444 !important;
+    color: white;
+    border-color: #EF4444;
+}
+
+.option-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Progress bar animation */
+@keyframes progress {
+    0% { width: 0%; }
+    100% { width: 100%; }
+}
+
+.progress-bar {
+    animation: progress 30s linear;
+}

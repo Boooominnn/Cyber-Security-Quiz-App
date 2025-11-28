@@ -1,0 +1,102 @@
+
+body {
+    padding: 0;
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Quiz-specific styles */
+.option-btn {
+    transition: all 0.2s ease;
+}
+
+.option-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.timer-display {
+    font-family: 'Courier New', monospace;
+}
+/* Card styles */
+.card {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16px;
+    border: 1px solid lightgray;
+    border-radius: 16px;
+}
+
+.card p:last-child {
+    margin-bottom: 0;
+}
+
+/* Enhanced Quiz Styles */
+#quiz-container {
+    transition: all 0.3s ease;
+}
+
+#quiz-container .question h3 {
+    color: #1a365d;
+    font-size: 1.4rem;
+    line-height: 1.5;
+}
+
+.option-btn {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.option-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+}
+
+#feedback {
+    animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+#time {
+    font-weight: 700;
+    color: #2b6cb0;
+    font-size: 1.2rem;
+}
+
+.quiz-completed {
+    background: linear-gradient(135deg, #f7fafc 0%, #ebf8ff 100%);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.score-display {
+    font-size: 3.5rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+    background-clip: text;
+    -webkit-background-clip: text;
+    text-fill-color: transparent;
+}
+
+.score-pass {
+    background-image: linear-gradient(to right, #38a169, #48bb78);
+}
+
+.score-fail {
+    background-image: linear-gradient(to right, #e53e3e, #f56565);
+}
+/* Responsive adjustments */
+@media (max-width: 640px) {
+    .quiz-container {
+        padding: 1rem;
+    }
+    
+    .option-btn {
+        padding: 0.75rem;
+    }
+}

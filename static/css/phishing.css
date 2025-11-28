@@ -1,0 +1,51 @@
+/* phishing.css - small custom rules to complement Tailwind */
+
+/* Option button base */
+.option-btn {
+  @apply w-full text-left p-4 rounded-lg border border-slate-200 bg-white hover:shadow-md transition;
+  display: inline-flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+/* Hover + focus */
+.option-btn:hover { transform: translateY(-2px); }
+
+/* Selected / correct / incorrect states */
+.option-btn.correct {
+  border-color: #16a34a; /* green-600 */
+  background-color: #ecfdf5; /* green-50 */
+  box-shadow: 0 4px 14px rgba(16,185,129,0.06);
+}
+.option-btn.incorrect {
+  border-color: #dc2626; /* red-600 */
+  background-color: #fff1f2; /* red-50 */
+  box-shadow: 0 4px 14px rgba(239,68,68,0.06);
+}
+.option-btn.disabled {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* Make option text larger on wide screens */
+@media (min-width: 640px) {
+  .option-btn { font-size: 1rem; }
+}
+
+/* Feedback styles */
+#feedback-area {
+  font-weight: 600;
+  min-height: 1.25rem;
+}
+
+#feedback-area .correct-text { color: #16a34a; }
+#feedback-area .incorrect-text { color: #dc2626; }
+#feedback-area .timeout-text { color: #b45309; }
+
+/* Progress bar transition */
+#progress-bar {
+  transition: width 450ms ease;
+}
+
+/* Small utility for hidden */
+.hidden { display: none !important; }

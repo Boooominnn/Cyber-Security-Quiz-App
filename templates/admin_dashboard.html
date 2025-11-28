@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | CyberGuard Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        .sidebar { transition: all 0.3s ease; }
+        .main-content { transition: all 0.3s ease; }
+        .stat-card { transition: all 0.3s ease; }
+        .stat-card:hover { transform: translateY(-5px); }
+        .quiz-question { border-left: 4px solid #667eea; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        /* Notification animations */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Sidebar -->
+    <div class="sidebar fixed inset-y-0 left-0 z-50 w-64 bg-gray-800 text-white transform -translate-x-full md:translate-x-0 transition duration-300 ease-in-out">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold text-white">
+                <i class="fas fa-shield-alt text-purple-400 mr-2"></i>
+                CyberGuard Admin
+            </h1>
+            <p class="text-gray-400 text-sm mt-2">Welcome, {{ username }}</p>
+            <p class="text-gray-400 text-xs">{{ admin_level|title }}</p>
+        </div>
+        
+        <nav class="mt-6">
+            <a href="#dashboard" class="tab-link block py-3 px-6 text-gray-300 hover:bg-gray-700 hover:text-white transition duration-150 ease-in-out">
+                <i class="fas fa-tachometer-alt mr-3"></i>Dashboard
+            </a>
+            <a href="#quiz-management" class="tab-link block py-3 px-6 text-gray-300 hover:bg-gray-700 hover:text-white transition duration-150 ease-in-out">
+                <i class="fas fa-edit mr-3"></i>Quiz Management
+            </a>
+            <a href="#user-management" class="tab-link block py-3 px-6 text-gray-300 hover:bg-gray-700 hover:text-white transition duration-150 ease-in-out">
+                <i class="fas fa-users mr-3"></i>User Management
+            </a>
+            <a href="#analytics" class="tab-link block py-3 px-6 text-gray-300 hover:bg-gray-700 hover:text-white transition duration-150 ease-in-out">
+                <i class="fas fa-chart-bar mr-3"></i>Analytics
+            </a>
+            <a href="/" class="block py-3 px-6 text-gray-300 hover:bg-gray-700 hover:text-white transition duration-150 ease-in-out">
+                <i class="fas fa-home mr-3"></i>Back to Site
+            </a>
+            <a href="/logout" class="block py-3 px-6 text-red-400 hover:bg-red-900 hover:text-white transition duration-150 ease-in-out">
+                <i class="fas fa-sign-out-alt mr-3"></i>Logout
+            </a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content md:ml-64">
+        <!-- Top Bar -->
+        <header class="bg-white shadow-sm">
+            <div class="flex justify-between items-center py-4 px-6">
+                <div class="flex items-center">
+                    <button id="sidebarToggle" class="md:hidden text-gray-600 focus:outline-none">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-semibold text-gray-800 ml-4" id="pageTitle">Admin Dashboard</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">Admin Panel</span>
+                    <div class="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center">
+                        <span class="text-white text-sm font-semibold">{{ username[0]|upper }}</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Content -->
+        <main class="p-6">
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <!-- Stats Overview -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="stat-card bg-white rounded-xl shadow-lg p-6 border-l-4 border-blue-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Total Users</p>
+                                <p class="text-2xl font-bold text-gray-800">{{ total_users }}</p>
+                            </div>
+                            <div class="p-3 bg-blue-100 rounded-full">
+                                <i class="fas fa-users text-blue-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Total Quizzes</p>
+                                <p class="text-2xl font-bold text-gray-800">{{ total_quizzes }}</p>
+                            </div>
+                            <div class="p-3 bg-green-100 rounded-full">
+                                <i class="fas fa-clipboard-list text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card bg-white rounded-xl shadow-lg p-6 border-l-4 border-purple-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Admin Users</p>
+                                <p class="text-2xl font-bold text-gray-800">{{ total_admins }}</p>
+                            </div>
+                            <div class="p-3 bg-purple-100 rounded-full">
+                                <i class="fas fa-user-shield text-purple-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card bg-white rounded-xl shadow-lg p-6 border-l-4 border-orange-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Avg. Score</p>
+                                <p class="text-2xl font-bold text-gray-800" id="avgScore">Loading...</p>
+                            </div>
+                            <div class="p-3 bg-orange-100 rounded-full">
+                                <i class="fas fa-chart-line text-orange-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity and Quick Actions -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Recent Activity -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-history mr-2 text-blue-600"></i>Recent Activity
+                        </h2>
+                        <div class="space-y-4 max-h-96 overflow-y-auto custom-scrollbar">
+                            {% for score in recent_scores %}
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg fade-in">
+                                <div>
+                                    <p class="font-medium text-gray-800">{{ score.name }}</p>
+                                    <p class="text-sm text-gray-600">
+                                        <span class="inline-block px-2 py-1 text-xs font-medium rounded 
+                                            {% if score.category == 'phishing' %}bg-blue-100 text-blue-800
+                                            {% elif score.category == 'malware' %}bg-red-100 text-red-800
+                                            {% elif score.category == 'password' %}bg-green-100 text-green-800
+                                            {% else %}bg-purple-100 text-purple-800{% endif %}">
+                                            {{ score.category|title }}
+                                        </span>
+                                        - {{ score.score }}/{{ score.total }}
+                                    </p>
+                                </div>
+                                <span class="text-xs text-gray-500">
+                                    {{ score.created_at.strftime('%H:%M') }}
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-bolt mr-2 text-green-600"></i>Quick Actions
+                        </h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            <button onclick="showTab('quiz-management')" class="p-4 bg-blue-50 rounded-lg hover:bg-blue-100 transition duration-150 text-center group">
+                                <i class="fas fa-plus text-blue-600 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+                                <p class="text-sm font-medium text-gray-800">Add Question</p>
+                            </button>
+                            <button onclick="showTab('user-management')" class="p-4 bg-green-50 rounded-lg hover:bg-green-100 transition duration-150 text-center group">
+                                <i class="fas fa-users text-green-600 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+                                <p class="text-sm font-medium text-gray-800">Manage Users</p>
+                            </button>
+                            <button onclick="exportLeaderboardPDF()" class="p-4 bg-purple-50 rounded-lg hover:bg-purple-100 transition duration-150 text-center group">
+                                <i class="fas fa-file-pdf text-purple-600 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+                                <p class="text-sm font-medium text-gray-800">Export PDF</p>
+                            </button>
+                            <button onclick="showTab('analytics')" class="p-4 bg-orange-50 rounded-lg hover:bg-orange-100 transition duration-150 text-center group">
+                                <i class="fas fa-chart-bar text-orange-600 text-xl mb-2 group-hover:scale-110 transition-transform"></i>
+                                <p class="text-sm font-medium text-gray-800">View Analytics</p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Management Tab -->
+            <div id="quiz-management" class="tab-content">
+                <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-edit mr-2 text-blue-600"></i>Quiz Management
+                    </h2>
+                    
+                    <!-- Add New Question -->
+                    <div class="mb-8 p-6 bg-gray-50 rounded-lg">
+                        <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-plus-circle mr-2 text-green-600"></i>Add New Question
+                        </h3>
+                        <form id="addQuestionForm" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                                    <select id="questionCategory" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                        <option value="">Select Category</option>
+                                        <option value="phishing">Phishing</option>
+                                        <option value="malware">Malware</option>
+                                        <option value="password">Password Security</option>
+                                        <option value="privacy">Privacy</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Points *</label>
+                                    <input type="number" id="questionPoints" placeholder="Points (1-10)" min="1" max="10" value="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Question *</label>
+                                <textarea id="questionText" placeholder="Enter your question here..." rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required></textarea>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Option A *</label>
+                                    <input type="text" id="optionA" placeholder="Enter option A" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Option B *</label>
+                                    <input type="text" id="optionB" placeholder="Enter option B" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Option C *</label>
+                                    <input type="text" id="optionC" placeholder="Enter option C" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Option D *</label>
+                                    <input type="text" id="optionD" placeholder="Enter option D" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Correct Answer *</label>
+                                    <select id="correctAnswer" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                                        <option value="">Select Correct Answer</option>
+                                        <option value="A">Option A</option>
+                                        <option value="B">Option B</option>
+                                        <option value="C">Option C</option>
+                                        <option value="D">Option D</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Explanation (Optional)</label>
+                                    <textarea id="questionExplanation" placeholder="Add explanation for the correct answer..." rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 transition duration-150 font-medium">
+                                <i class="fas fa-save mr-2"></i>Add Question
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Manage Existing Questions -->
+                    <div class="p-6 bg-gray-50 rounded-lg">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-medium text-gray-800 flex items-center">
+                                <i class="fas fa-list mr-2 text-blue-600"></i>Manage Questions
+                            </h3>
+                            <div class="flex space-x-2">
+                                <button onclick="exportQuestionsCSV()" class="bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition duration-150 flex items-center">
+                                    <i class="fas fa-download mr-2"></i>Export CSV
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Search and Filter -->
+                        <div class="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <select id="filterCategory" onchange="loadQuestions()" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">All Categories</option>
+                                <option value="phishing">Phishing</option>
+                                <option value="malware">Malware</option>
+                                <option value="password">Password Security</option>
+                                <option value="privacy">Privacy</option>
+                            </select>
+                            
+                            <input type="text" id="questionSearch" placeholder="Search questions..." class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            
+                            <button onclick="loadQuestions()" class="bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-150">
+                                <i class="fas fa-search mr-2"></i>Search
+                            </button>
+                            
+                            <button onclick="clearQuestionFilters()" class="bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700 transition duration-150">
+                                <i class="fas fa-times mr-2"></i>Clear
+                            </button>
+                        </div>
+
+                        <!-- Question Stats -->
+                        <div class="mb-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-blue-50 p-3 rounded-lg text-center">
+                                <div class="text-xl font-bold text-blue-600" id="totalQuestions">0</div>
+                                <div class="text-sm text-blue-600">Total Questions</div>
+                            </div>
+                            <div class="bg-green-50 p-3 rounded-lg text-center">
+                                <div class="text-xl font-bold text-green-600" id="phishingQuestions">0</div>
+                                <div class="text-sm text-green-600">Phishing</div>
+                            </div>
+                            <div class="bg-red-50 p-3 rounded-lg text-center">
+                                <div class="text-xl font-bold text-red-600" id="malwareQuestions">0</div>
+                                <div class="text-sm text-red-600">Malware</div>
+                            </div>
+                            <div class="bg-purple-50 p-3 rounded-lg text-center">
+                                <div class="text-xl font-bold text-purple-600" id="otherQuestions">0</div>
+                                <div class="text-sm text-purple-600">Other Categories</div>
+                            </div>
+                        </div>
+
+                        <!-- Questions List -->
+                        <div id="questionsList" class="space-y-4 max-h-96 overflow-y-auto custom-scrollbar p-2">
+                            <!-- Questions will be loaded here -->
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                                <p>Loading questions...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Management Tab -->
+            <div id="user-management" class="tab-content">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-users mr-2 text-green-600"></i>User Management
+                    </h2>
+                    
+                    <!-- User Search and Filters -->
+                    <div class="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <input type="text" id="userSearch" placeholder="Search users..." class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <select id="userFilter" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                            <option value="all">All Users</option>
+                            <option value="active">Active Users</option>
+                            <option value="inactive">Inactive Users</option>
+                        </select>
+                        <button onclick="searchUsers()" class="bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition duration-150">
+                            <i class="fas fa-search mr-2"></i>Search
+                        </button>
+                        <button onclick="exportUserDataCSV()" class="bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-150">
+                            <i class="fas fa-download mr-2"></i>Export CSV
+                        </button>
+                    </div>
+
+                    <!-- Users Table -->
+                    <div class="overflow-x-auto rounded-lg border border-gray-200">
+                        <table class="w-full table-auto">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quizzes Taken</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Score</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Avg Score</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Active</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Member Since</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody" class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td colspan="7" class="px-4 py-8 text-center text-gray-500">
+                                        <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                                        <p>Loading users...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div id="analytics" class="tab-content">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-chart-bar mr-2 text-orange-600"></i>Analytics & Reports
+                    </h2>
+                    
+                    <!-- Summary Stats -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-blue-50 p-4 rounded-lg text-center">
+                            <div class="text-2xl font-bold text-blue-600" id="totalUsersStats">0</div>
+                            <div class="text-sm text-blue-600">Total Users</div>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg text-center">
+                            <div class="text-2xl font-bold text-green-600" id="totalQuizzesStats">0</div>
+                            <div class="text-sm text-green-600">Total Quizzes</div>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg text-center">
+                            <div class="text-2xl font-bold text-purple-600" id="avgScoreStats">0</div>
+                            <div class="text-sm text-purple-600">Avg Score (/10)</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-medium text-gray-800 mb-4">Average Scores by Category (/10)</h3>
+                            <canvas id="categoryChart" width="400" height="250"></canvas>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-medium text-gray-800 mb-4">Score Distribution</h3>
+                            <canvas id="scoreDistributionChart" width="400" height="250"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-1 gap-6 mb-6">
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-medium text-gray-800 mb-4">Quiz Activity (Last 7 Days)</h3>
+                            <canvas id="activityChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Export Options -->
+                    <div class="bg-gray-50 p-6 rounded-lg">
+                        <h3 class="text-lg font-medium text-gray-800 mb-4">Export Data</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <button onclick="exportLeaderboardPDF()" class="bg-red-600 text-white py-3 px-4 rounded-lg hover:bg-red-700 transition duration-150 flex items-center justify-center">
+                                <i class="fas fa-file-pdf mr-2"></i>Leaderboard PDF
+                            </button>
+                            <button onclick="exportQuestionsCSV()" class="bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 transition duration-150 flex items-center justify-center">
+                                <i class="fas fa-file-csv mr-2"></i>Questions CSV
+                            </button>
+                            <button onclick="exportUserDataCSV()" class="bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition duration-150 flex items-center justify-center">
+                                <i class="fas fa-file-csv mr-2"></i>User Data CSV
+                            </button>
+                            <button onclick="exportQuizDataCSV()" class="bg-purple-600 text-white py-3 px-4 rounded-lg hover:bg-purple-700 transition duration-150 flex items-center justify-center">
+                                <i class="fas fa-file-csv mr-2"></i>Quiz Data CSV
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Tab Management
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            const titles = {
+                'dashboard': 'Admin Dashboard',
+                'quiz-management': 'Quiz Management',
+                'user-management': 'User Management',
+                'analytics': 'Analytics & Reports'
+            };
+            document.getElementById('pageTitle').textContent = titles[tabId];
+            
+            if (tabId === 'user-management') searchUsers();
+            if (tabId === 'analytics') loadAnalytics();
+            if (tabId === 'quiz-management') loadQuestions();
+        }
+
+        // Event Listeners
+        document.querySelectorAll('.tab-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                showTab(this.getAttribute('href').substring(1));
+            });
+        });
+
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('-translate-x-full');
+        });
+
+        // User Management Functions
+        async function searchUsers() {
+            const search = document.getElementById('userSearch').value;
+            const filter = document.getElementById('userFilter').value;
+            
+            try {
+                const response = await fetch(`/admin/search_users?search=${encodeURIComponent(search)}&filter=${filter}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayUsers(data.users);
+                }
+            } catch (error) {
+                console.error('Error searching users:', error);
+                showNotification('Error loading users', 'error');
+            }
+        }
+
+        function displayUsers(users) {
+            const tbody = document.getElementById('usersTableBody');
+            
+            if (users.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-4 py-8 text-center text-gray-500">
+                            <i class="fas fa-users text-3xl mb-2"></i>
+                            <p>No users found</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = users.map(user => `
+                <tr class="hover:bg-gray-50 fade-in">
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center mr-3">
+                                <span class="text-white text-sm font-semibold">${user.username[0].toUpperCase()}</span>
+                            </div>
+                            <div class="text-sm font-medium text-gray-900">${user.username}</div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${user.email}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${user.quizzes_taken}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${user.total_score}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${user.average_score}%</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                        ${new Date(user.last_active).toLocaleDateString()}
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                        ${new Date(user.created_at).toLocaleDateString()}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Quiz Management Functions
+        async function loadQuestions() {
+            const category = document.getElementById('filterCategory').value;
+            const search = document.getElementById('questionSearch').value;
+            
+            try {
+                let url = '/admin/quiz_questions';
+                const params = new URLSearchParams();
+                if (category) params.append('category', category);
+                if (search) params.append('search', search);
+                
+                if (params.toString()) url += '?' + params.toString();
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayQuestions(data.questions);
+                    updateQuestionStats(data.questions);
+                }
+            } catch (error) {
+                console.error('Error loading questions:', error);
+                showNotification('Error loading questions', 'error');
+            }
+        }
+
+        function updateQuestionStats(questions) {
+            const total = questions.length;
+            const phishing = questions.filter(q => q.category === 'phishing').length;
+            const malware = questions.filter(q => q.category === 'malware').length;
+            const password = questions.filter(q => q.category === 'password').length;
+            const privacy = questions.filter(q => q.category === 'privacy').length;
+            const other = total - phishing - malware - password - privacy;
+            
+            document.getElementById('totalQuestions').textContent = total;
+            document.getElementById('phishingQuestions').textContent = phishing;
+            document.getElementById('malwareQuestions').textContent = malware;
+            document.getElementById('otherQuestions').textContent = other;
+        }
+
+        function displayQuestions(questions) {
+            const container = document.getElementById('questionsList');
+            
+            if (!questions || questions.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-inbox text-3xl mb-2"></i>
+                        <p>No questions found</p>
+                        <p class="text-sm">Add your first question using the form above.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = questions.map(question => `
+                <div class="quiz-question bg-white border border-gray-200 p-4 rounded-lg fade-in shadow-sm" data-question-id="${question._id.$oid}">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="inline-block px-3 py-1 text-xs font-medium rounded-full 
+                                ${question.category === 'phishing' ? 'bg-blue-100 text-blue-800' : 
+                                  question.category === 'malware' ? 'bg-red-100 text-red-800' :
+                                  question.category === 'password' ? 'bg-green-100 text-green-800' :
+                                  'bg-purple-100 text-purple-800'}">
+                                ${question.category.toUpperCase()}
+                            </span>
+                            <span class="text-xs text-gray-500">${question.points} point${question.points !== 1 ? 's' : ''}</span>
+                            <span class="text-xs text-gray-400">By: ${question.created_by}</span>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="deleteQuestion('${question._id.$oid}')" class="text-red-600 hover:text-red-800 transition duration-150" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <p class="font-medium text-gray-800 mb-4 text-lg">${question.question}</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                        <div class="p-3 rounded-lg border ${question.correct_answer === 'A' ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-gray-50'}">
+                            <div class="flex items-center">
+                                <span class="w-6 h-6 flex items-center justify-center rounded-full 
+                                    ${question.correct_answer === 'A' ? 'bg-green-500 text-white' : 'bg-gray-300 text-gray-700'} 
+                                    text-sm font-bold mr-2">A</span>
+                                <span>${question.options.A}</span>
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-lg border ${question.correct_answer === 'B' ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-gray-50'}">
+                            <div class="flex items-center">
+                                <span class="w-6 h-6 flex items-center justify-center rounded-full 
+                                    ${question.correct_answer === 'B' ? 'bg-green-500 text-white' : 'bg-gray-300 text-gray-700'} 
+                                    text-sm font-bold mr-2">B</span>
+                                <span>${question.options.B}</span>
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-lg border ${question.correct_answer === 'C' ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-gray-50'}">
+                            <div class="flex items-center">
+                                <span class="w-6 h-6 flex items-center justify-center rounded-full 
+                                    ${question.correct_answer === 'C' ? 'bg-green-500 text-white' : 'bg-gray-300 text-gray-700'} 
+                                    text-sm font-bold mr-2">C</span>
+                                <span>${question.options.C}</span>
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-lg border ${question.correct_answer === 'D' ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-gray-50'}">
+                            <div class="flex items-center">
+                                <span class="w-6 h-6 flex items-center justify-center rounded-full 
+                                    ${question.correct_answer === 'D' ? 'bg-green-500 text-white' : 'bg-gray-300 text-gray-700'} 
+                                    text-sm font-bold mr-2">D</span>
+                                <span>${question.options.D}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    ${question.explanation ? `
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-3">
+                            <p class="text-sm text-blue-800"><strong>Explanation:</strong> ${question.explanation}</p>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="text-xs text-gray-500 mt-3">
+                        Added: ${new Date(question.created_at).toLocaleDateString()}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function deleteQuestion(questionId) {
+            if (!confirm('Are you sure you want to delete this question? This action cannot be undone.')) return;
+            
+            try {
+                const response = await fetch(`/admin/quiz_questions?id=${questionId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Question deleted successfully', 'success');
+                    loadQuestions();
+                } else {
+                    showNotification('Error deleting question: ' + data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting question:', error);
+                showNotification('Error deleting question', 'error');
+            }
+        }
+
+        function clearQuestionFilters() {
+            document.getElementById('filterCategory').value = '';
+            document.getElementById('questionSearch').value = '';
+            loadQuestions();
+        }
+
+        // Enhanced Form Handler
+        document.getElementById('addQuestionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                category: document.getElementById('questionCategory').value,
+                question: document.getElementById('questionText').value,
+                optionA: document.getElementById('optionA').value,
+                optionB: document.getElementById('optionB').value,
+                optionC: document.getElementById('optionC').value,
+                optionD: document.getElementById('optionD').value,
+                correctAnswer: document.getElementById('correctAnswer').value,
+                points: parseInt(document.getElementById('questionPoints').value) || 1,
+                explanation: document.getElementById('questionExplanation').value
+            };
+            
+            // Validate form
+            if (!formData.category || !formData.question || !formData.optionA || 
+                !formData.optionB || !formData.optionC || !formData.optionD || !formData.correctAnswer) {
+                showNotification('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            // Validate correct answer is A, B, C, or D
+            if (!['A', 'B', 'C', 'D'].includes(formData.correctAnswer)) {
+                showNotification('Please select a valid correct answer (A, B, C, or D)', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/admin/quiz_questions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Question added successfully!', 'success');
+                    this.reset(); // Reset the form
+                    loadQuestions(); // Reload the questions list
+                } else {
+                    showNotification('Error adding question: ' + data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error adding question:', error);
+                showNotification('Error adding question. Please try again.', 'error');
+            }
+        });
+
+        // Export Functions
+        function exportLeaderboardPDF() {
+            window.location.href = '/admin/export_leaderboard_pdf';
+        }
+
+        function exportQuestionsCSV() {
+            window.location.href = '/admin/export_questions_csv';
+        }
+
+        function exportUserDataCSV() {
+            window.location.href = '/admin/export_user_data_csv';
+        }
+
+        function exportQuizDataCSV() {
+            window.location.href = '/admin/export_quiz_data_csv';
+        }
+
+        // Analytics Functions
+        async function loadAnalytics() {
+            try {
+                const response = await fetch('/admin/analytics');
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Update summary stats
+                    document.getElementById('totalUsersStats').textContent = data.total_users;
+                    document.getElementById('totalQuizzesStats').textContent = data.total_quizzes;
+                    
+                    // Calculate average score
+                    const avgScore = Object.values(data.category_stats).reduce((a, b) => a + b, 0) / Object.values(data.category_stats).length;
+                    document.getElementById('avgScoreStats').textContent = avgScore.toFixed(1);
+                    
+                    // Initialize charts with real data
+                    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+                    const activityCtx = document.getElementById('activityChart').getContext('2d');
+                    const distributionCtx = document.getElementById('scoreDistributionChart').getContext('2d');
+                    
+                    // Category Performance Chart (0-10 scale)
+                    new Chart(categoryCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(data.category_stats).map(cat => cat.charAt(0).toUpperCase() + cat.slice(1)),
+                            datasets: [{
+                                label: 'Average Score (/10)',
+                                data: Object.values(data.category_stats),
+                                backgroundColor: ['#667eea', '#ed64a6', '#48bb78', '#ed8936'],
+                                borderColor: ['#667eea', '#ed64a6', '#48bb78', '#ed8936'],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 10,
+                                    title: {
+                                        display: true,
+                                        text: 'Score (out of 10)'
+                                    }
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'Category Performance'
+                                }
+                            }
+                        }
+                    });
+
+                    // Score Distribution Chart
+                    new Chart(distributionCtx, {
+                        type: 'pie',
+                        data: {
+                            labels: Object.keys(data.score_distribution),
+                            datasets: [{
+                                data: Object.values(data.score_distribution),
+                                backgroundColor: [
+                                    '#ef4444', // red for 0-2
+                                    '#f59e0b', // amber for 3-5
+                                    '#3b82f6', // blue for 6-8
+                                    '#10b981'  // green for 9-10
+                                ],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Score Distribution'
+                                }
+                            }
+                        }
+                    });
+
+                    // Activity Chart
+                    new Chart(activityCtx, {
+                        type: 'line',
+                        data: {
+                            labels: data.activity_labels,
+                            datasets: [{
+                                label: 'Quizzes Taken',
+                                data: data.activity_data,
+                                borderColor: '#667eea',
+                                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                tension: 0.1,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: 'Number of Quizzes'
+                                    }
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'Daily Quiz Activity'
+                                }
+                            }
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+                showNotification('Error loading analytics data', 'error');
+            }
+        }
+
+        // Utility Functions
+        function showNotification(message, type = 'info') {
+            // Remove any existing notifications
+            document.querySelectorAll('.custom-notification').forEach(el => el.remove());
+            
+            const notification = document.createElement('div');
+            notification.className = `custom-notification fixed top-4 right-4 p-4 rounded-lg shadow-lg text-white ${
+                type === 'success' ? 'bg-green-600' : 
+                type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+            } z-50`;
+            notification.style.animation = 'slideInRight 0.3s ease-out forwards';
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'exclamation-triangle' : 'info'} mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOutRight 0.3s ease-in forwards';
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        async function loadAverageScore() {
+            try {
+                const response = await fetch('/api/get_leaderboard_preview');
+                const data = await response.json();
+                if (data.success) {
+                    document.getElementById('avgScore').textContent = data.average_score + '/10';
+                }
+            } catch (error) {
+                console.error('Error loading average score:', error);
+                document.getElementById('avgScore').textContent = 'N/A';
+            }
+        }
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAverageScore();
+            searchUsers(); // Load users initially
+            loadQuestions(); // Load questions initially
+            
+            // Add CSS for animations
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes fadeIn {
+                    from { opacity: 0; transform: translateY(10px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                .fade-in {
+                    animation: fadeIn 0.5s ease-in;
+                }
+            `;
+            document.head.appendChild(style);
+        });
+
+        // Debug function for testing
+        window.testQuestionAdd = function() {
+            const testData = {
+                category: 'phishing',
+                question: 'Test question from console?',
+                optionA: 'Option A',
+                optionB: 'Option B', 
+                optionC: 'Option C',
+                optionD: 'Option D',
+                correctAnswer: 'A',
+                points: 1,
+                explanation: 'Test explanation from console'
+            };
+            
+            console.log('Testing with data:', testData);
+            
+            fetch('/admin/quiz_questions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(testData)
+            })
+            .then(res => res.json())
+            .then(data => console.log('Response:', data))
+            .catch(err => console.error('Error:', err));
+        };
+    </script>
+</body>
+</html>

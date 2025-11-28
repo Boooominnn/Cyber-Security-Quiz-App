@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Registration | Cybersecurity Quiz App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 flex items-center justify-center min-h-screen text-white">
+
+  <div class="bg-slate-800 rounded-2xl shadow-lg p-10 w-full max-w-md">
+    <h1 class="text-3xl font-bold text-center mb-6">Admin Registration</h1>
+
+    {% if error %}
+      <div class="bg-red-600 text-white text-center p-2 rounded mb-4">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    {% if success %}
+      <div class="bg-green-600 text-white text-center p-2 rounded mb-4">
+        {{ success }}
+      </div>
+    {% endif %}
+
+    <form action="/register_admin" method="POST" class="space-y-5">
+      <div>
+        <label for="name" class="block text-sm font-medium mb-1">Admin Username</label>
+        <input type="text" id="name" name="name" required
+          class="w-full px-3 py-2 rounded-lg bg-slate-700 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Enter admin username">
+      </div>
+
+      <div>
+        <label for="email" class="block text-sm font-medium mb-1">Email Address</label>
+        <input type="email" id="email" name="email" required
+          class="w-full px-3 py-2 rounded-lg bg-slate-700 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Enter your email">
+        <p class="text-xs text-slate-400 mt-1">We'll send a verification code to this email</p>
+      </div>
+
+      <div>
+        <label for="password" class="block text-sm font-medium mb-1">Password</label>
+        <input type="password" id="password" name="password" required
+          class="w-full px-3 py-2 rounded-lg bg-slate-700 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Create a password">
+        <p class="text-xs text-slate-400 mt-1">Password must be at least 6 characters long</p>
+      </div>
+
+      <div>
+        <label for="confirm_password" class="block text-sm font-medium mb-1">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" required
+          class="w-full px-3 py-2 rounded-lg bg-slate-700 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Confirm your password">
+      </div>
+
+      <div class="flex items-center">
+        <input type="checkbox" id="terms" name="terms" required
+          class="w-4 h-4 text-blue-600 bg-slate-700 border-slate-600 rounded focus:ring-blue-500">
+        <label for="terms" class="ml-2 text-sm text-slate-300">
+          I agree to the <a href="/terms" class="text-blue-400 hover:underline">Terms of Service</a> and <a href="/privacy" class="text-blue-400 hover:underline">Privacy Policy</a>
+        </label>
+      </div>
+
+      <button type="submit"
+        class="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-700 transition-all font-semibold">
+        Send Verification Code
+      </button>
+    </form>
+
+    <p class="text-sm text-center text-slate-400 mt-6">
+      Already have an admin account?
+      <a href="/login_admin" class="text-blue-400 hover:underline font-medium">Login here</a>
+    </p>
+
+    <div class="mt-4 pt-4 border-t border-slate-600">
+      <p class="text-sm text-center text-slate-400">
+        Want to register as regular user?
+        <a href="/register" class="text-blue-400 hover:underline font-medium">Register here</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- Add Font Awesome for icons -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+
+  <script>
+    // Client-side validation
+    document.querySelector('form').addEventListener('submit', function(e) {
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirm_password').value;
+      const terms = document.getElementById('terms').checked;
+
+      if (password.length < 6) {
+        e.preventDefault();
+        alert('Password must be at least 6 characters long.');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        e.preventDefault();
+        alert('Passwords do not match.');
+        return;
+      }
+
+      if (!terms) {
+        e.preventDefault();
+        alert('Please agree to the Terms of Service and Privacy Policy.');
+        return;
+      }
+    });
+
+    // Real-time password match validation
+    document.getElementById('confirm_password').addEventListener('input', function() {
+      const password = document.getElementById('password').value;
+      const confirmPassword = this.value;
+      const confirmField = this;
+
+      if (confirmPassword && password !== confirmPassword) {
+        confirmField.classList.add('border-red-500');
+        confirmField.classList.remove('border-slate-600');
+      } else {
+        confirmField.classList.remove('border-red-500');
+        confirmField.classList.add('border-slate-600');
+      }
+    });
+  </script>
+
+</body>
+</html>
